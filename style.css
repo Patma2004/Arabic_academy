@@ -528,6 +528,27 @@ td[lang='ar'], td.ar-cell { font: 400 1.5rem/1.7 var(--f-ar); text-align: right;
 .foot-note { margin-top: 10px !important; font-size: .92rem; color: var(--ink-2); }
 .noscript { padding: 20px; text-align: center; }
 
+/* ---------- Панель преподавателя ---------- */
+.input { font-family: var(--f-body), var(--f-ar); }
+.input.area { width: 100%; min-height: 84px; padding: 10px 16px; border-radius: 16px; line-height: 1.45; resize: vertical; }
+.ar-input { font-family: var(--f-ar); font-size: 1.35rem; text-align: right; }
+.t-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+.t-grid .wide { grid-column: 1 / -1; }
+.t-grid .input { width: 100%; }
+.t-grid .field small { display: block; margin-top: 5px; }
+.t-chars { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 18px; }
+.t-chars button { min-width: 38px; height: 36px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); transition: border-color .2s; }
+.t-chars button:hover { border-color: var(--gold); }
+.radio-row { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.radio-row label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.radio-row input { width: 20px; height: 20px; accent-color: var(--emerald-2); }
+.form-error { min-height: 1.5em; margin: 2px 0 10px; color: var(--bad); font-weight: 700; }
+.t-list { list-style: none; margin: 0; padding: 0; }
+.t-list li { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.t-list li:first-child { border-top: 0; }
+.t-list p { margin: 0; }
+.t-list .ar-line { font: 400 1.6rem/1.7 var(--f-ar); text-align: left; }
+
 /* ---------- Адаптивность ---------- */
 @media (max-width: 1180px) {
   .burger { display: grid; }
@@ -573,6 +594,8 @@ td[lang='ar'], td.ar-cell { font: 400 1.5rem/1.7 var(--f-ar); text-align: right;
   .q-card { padding: 22px 14px; }
   .option { padding-inline: 34px; }
   th, td { padding: 8px 9px; }
+  .t-grid { grid-template-columns: 1fr; }
+  .t-list li { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {

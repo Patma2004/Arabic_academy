@@ -431,7 +431,7 @@ function drawLessonPanel(lesson) {
   } else if (tab === 4) {
     html = '<div id="exercises"></div>';
   } else {
-    html = `<div class="card"><h3>Мини-тест: ${lesson.quiz.length} вопросов</h3><p class="muted">Чтобы пройти урок, ответьте верно минимум на 4 из 5.</p><div id="mini"></div></div>`;
+    html = `<div class="card"><h3>Мини-тест: ${lesson.quiz.length} вопросов</h3><p class="muted">Чтобы пройти урок, ответьте верно минимум на ${lessonNeed(lesson.quiz.length)} из ${lesson.quiz.length}.</p><div id="mini"></div></div>`;
   }
   panel.innerHTML = html + nav;
   panel.style.animation = 'none';
@@ -442,9 +442,17 @@ function drawLessonPanel(lesson) {
   if (tab === 5) miniQuiz($('#mini'), lesson.quiz, (correct, total) => finishLesson(lesson, correct, total));
 }
 
+/* Сколько верных ответов нужно для 70 %: то же правило, что и при подсчёте результата */
+const PASS_PCT = 70;
+function lessonNeed(total) {
+  let need = 0;
+  while (need < total && Math.round(need / total * 100) < PASS_PCT) need++;
+  return need;
+}
+
 function finishLesson(lesson, correct, total) {
   const pct = Math.round(correct / total * 100);
-  const passed = pct >= 70;
+  const passed = pct >= PASS_PCT;
   const index = LESSONS.indexOf(lesson);
   addResult({ type: 'lesson', ref: lesson.id, pct, correct, wrong: total - correct });
 

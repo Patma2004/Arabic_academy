@@ -341,6 +341,89 @@ function commit() {
   updateChips();
 }
 
+/* ---------- Материалы преподавателя ----------
+   Преподаватель добавляет слова и вопросы на странице #/teacher и скачивает файл custom.js.
+   Файл лежит рядом с index.html и подключается здесь до построения словаря.
+   В браузере преподавателя действует ещё и черновик (localStorage): он заменяет файл,
+   чтобы можно было сразу проверить результат. У учеников черновика нет, они видят только файл. */
+const CUSTOM_DRAFT_KEY = 'arabicAcademy.teacherDraft';
+
+const Custom = {
+  empty: () => ({ version: 1, words: [], tf: [], sentences: [], quiz: [] }),
+
+  /* Любые данные приводятся к безопасному виду: лишнее отбрасывается, ошибок не бывает */
+  clean(raw) {
+    const out = Custom.empty();
+    if (!raw || typeof raw !== 'object') return out;
+    const str = (v, max = 300) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+    const list = v => (Array.isArray(v) ? v : []);
+    const wordKey = s => s.split(' ').sort().join('|');
+
+    list(raw.words).forEach(w => {
+      if (!w || typeof w !== 'object') return;
+      const item = { cat: str(w.cat, 30), ar: str(w.ar, 80), tr: str(w.tr, 80), ru: str(w.ru, 120), ex: str(w.ex), exRu: str(w.exRu) };
+      if (CATEGORIES.some(c => c.id === item.cat) && ARABIC_CHAR.test(item.ar) && item.tr && item.ru) out.words.push(item);
+    });
+    list(raw.tf).forEach(t => {
+      if (!t || typeof t !== 'object' || typeof t.truth !== 'boolean') return;
+      const item = { text: str(t.text, 400), truth: t.truth, why: str(t.why, 400) };
+      if (item.text) out.tf.push(item);
+    });
+    list(raw.sentences).forEach(s => {
+      if (!s || typeof s !== 'object') return;
+      const item = { level: [1, 2, 3].includes(Number(s.level)) ? Number(s.level) : 2, ar: str(s.ar, 200), ru: str(s.ru, 200), note: str(s.note, 400), alt: [] };
+      if (!ARABIC_CHAR.test(item.ar) || item.ar.split(' ').length < 2 || !item.ru) return;
+      list(s.alt).map(a => str(a, 200)).forEach(a => {
+        if (a && a !== item.ar && wordKey(a) === wordKey(item.ar) && !item.alt.includes(a)) item.alt.push(a);
+      });
+      out.sentences.push(item);
+    });
+    list(raw.quiz).forEach(q => {
+      if (!q || typeof q !== 'object') return;
+      const options = list(q.options).map(o => str(o, 160));
+      const item = { lesson: str(q.lesson, 10), q: str(q.q, 400), options, why: str(q.why, 400) };
+      if (LESSONS.some(l => l.id === item.lesson) && item.q && options.length === 4 && options.every(Boolean) && new Set(options).size === 4) out.quiz.push(item);
+    });
+    return out;
+  },
+
+  readDraft() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CUSTOM_DRAFT_KEY));
+      return raw && typeof raw === 'object' ? raw : null;
+    } catch (e) { return null; }
+  },
+  saveDraft(content) {
+    try { localStorage.setItem(CUSTOM_DRAFT_KEY, JSON.stringify(Custom.clean(content))); return true; } catch (e) { return false; }
+  },
+  clearDraft() {
+    try { localStorage.removeItem(CUSTOM_DRAFT_KEY); } catch (e) { /* хранилище недоступно */ }
+  },
+  /* Рабочая копия для панели: черновик, а если его нет — содержимое custom.js */
+  working() {
+    const draft = Custom.readDraft();
+    return Custom.clean(draft || Custom.published);
+  },
+  same: (a, b) => JSON.stringify(Custom.clean(a)) === JSON.stringify(Custom.clean(b))
+};
+
+/* Добавляет материалы к базовым данным. Повторяющиеся слова пропускаются. */
+function applyCustomContent(c) {
+  c.words.forEach(w => {
+    const key = stripHarakat(w.ar);
+    if (WORDS.some(x => stripHarakat(x.ar) === key)) return;
+    VOCAB[w.cat].push([w.ar, w.tr, w.ru, w.ex, w.exRu]);
+    WORDS.push({ id: `${w.cat}-${VOCAB[w.cat].length - 1}`, cat: w.cat, ar: w.ar, tr: w.tr, ru: w.ru, ex: w.ex, exRu: w.exRu, custom: true });
+  });
+  c.tf.forEach(t => TF_STATEMENTS.push([t.text, t.truth, t.why]));
+  c.sentences.forEach(s => SENTENCES.push({ level: s.level, ar: s.ar, ru: s.ru, alt: s.alt, note: s.note, custom: true }));
+  c.quiz.forEach(q => LESSONS.find(l => l.id === q.lesson).quiz.push([q.q, q.options, q.why]));
+}
+
+Custom.published = Custom.clean(typeof CUSTOM_CONTENT !== 'undefined' ? CUSTOM_CONTENT : null);
+Custom.active = Custom.working();
+applyCustomContent(Custom.active);
+
 /* ---------- Слова: общий указатель словаря и уроков ---------- */
 const WORD_INDEX = new Map();
 WORDS.forEach(w => WORD_INDEX.set(w.ar, w));
